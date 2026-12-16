@@ -6,7 +6,7 @@ import { cmd, StoreNotConfigured, storeMode } from "../lib/store.js";
 import { basePlayers, loadOverrides, refreshPool, removeManager } from "../lib/game.js";
 
 const PASSWORD = process.env.ADMIN_PASSWORD || (storeMode === "memory" && !process.env.VERCEL ? "localadmin" : null);
-const SUBS = { H: ["con", "pow", "eye", "spd"], SP: ["stf", "ctl", "prv"], RP: ["stf", "ctl", "prv"] };
+const SUBS = { H: ["con", "pow", "eye", "spd"], SP: ["stf", "ctl", "prv", "sta"], RP: ["stf", "ctl", "prv", "sta"] };
 const hash = (s) => createHash("sha256").update(String(s)).digest();
 const clampRating = (x, lo, hi) => {
   const n = Math.round(Number(x));

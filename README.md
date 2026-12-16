@@ -2,12 +2,13 @@
 
 A Redbird Farmhands game ([@RedbirdFarmhand](https://x.com/RedbirdFarmhand)).
 
-Two managers, two phones. Take turns drafting Cardinals prospects from the 2024–2026 farm system. On each turn you see **6 random prospects** and draft one, until both rosters are full: **C, IF, IF, OF, OF, SP, RP**. Then a 9-inning simulation plays the game using each prospect's rating, and the result goes on a **global leaderboard**.
+Two managers, two phones. Take turns drafting Cardinals prospects from the 2024–2026 farm system. On each turn you see **6 random prospects** and draft one, until both rosters are full: **C, IF, IF, OF, OF, SP, RP, RP**. Then you play 9 innings **live**. Between half-innings you watch your pitcher's **stamina bar** and decide when to go to the bullpen. The result goes on a **global leaderboard**.
 
 - Online rooms with a 4-letter code or invite link
 - Optional pick clock (30/45/60/90s). If time runs out, you get a random pick from your 6.
 - Optional "hide ratings" mode: draft on scouting info (stat line, age, level, pedigree), and the overalls are revealed at the game
-- Inning-by-inning line score, scoring plays, MVP, box score
+- Live inning-by-inning line score, scoring plays, MVP, box score
+- Stamina and bullpen calls: every pitcher has a stamina rating (STA). Each batter faced drains it, and below 40% the pitcher gets noticeably worse. Before each half-inning you get 15 seconds to keep your pitcher or bring in a reliever. Pulled pitchers can't come back. Tick "Let the computer manage my bullpen" to skip the calls. A missed call is made automatically.
 - Rematch button, share-your-result text, leaderboard with recent battles
 - No npm dependencies
 
@@ -20,14 +21,15 @@ Two managers, two phones. Take turns drafting Cardinals prospects from the 2024�
 - **Age vs. level:** young for the level is a plus.
 - **Draft pedigree** and your **Top-30 rank**, if you add one in `data/overrides.json`
 
-Hitters also get CON / POW / EYE / SPD, and pitchers get STUFF / CTRL / RUNS. The sim uses these: power drives home runs, eye vs. control drives walks, and stuff vs. contact drives strikeouts.
+Hitters also get CON / POW / EYE / SPD, and pitchers get STUFF / CTRL / RUNS / STAMINA. Stamina comes from innings per appearance: about 5 IP per start ≈ 90, a one-inning reliever ≈ 50. The sim uses these: power drives home runs, eye vs. control drives walks, and stuff vs. contact drives strikeouts.
 
 Open `data/ratings.csv` in Excel or Google Sheets to review every rating. To change one, add it to `data/overrides.json`:
 
 ```json
 "ratings": {
   "Player Name": 88,
-  "Other Player": { "ovr": 80, "pow": 95 }
+  "Other Player": { "ovr": 80, "pow": 95 },
+  "Some Pitcher": { "sta": 70 }
 }
 ```
 
@@ -39,7 +41,7 @@ How much the ratings matter in the sim (tested over 20,000 games): a team 3–5 
 
 Go to **/admin.html** on your site (e.g. `prospect-battle.vercel.app/admin.html`). From there you can:
 
-- search any prospect and change their **OVR or sub-ratings** (changes go live within ~30 seconds)
+- search any prospect and change their **OVR or sub-ratings, including stamina (STAM)** (changes go live within ~30 seconds)
 - **Reset** a player back to the calculated rating
 - untick **In draft** to pull a player out of the draft pool (released, traded, injured)
 - remove a manager from the **leaderboard**

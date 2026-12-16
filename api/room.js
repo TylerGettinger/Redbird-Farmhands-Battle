@@ -1,5 +1,5 @@
 // /api/room — create, join, view, pick, rematch.
-import { createRoom, joinRoom, loadRoom, pick, rematch, view, autoPickIfExpired } from "../lib/game.js";
+import { createRoom, joinRoom, loadRoom, pick, rematch, view, autoPickIfExpired, decide, setAuto } from "../lib/game.js";
 import { StoreNotConfigured } from "../lib/store.js";
 
 const codeOf = (c) => String(c || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
@@ -21,6 +21,14 @@ export default async function handler(req, res) {
       case "join": return res.status(200).json(await joinRoom(codeOf(body.code), body));
       case "pick": {
         const room = await pick(codeOf(body.code), body.token, body.playerId);
+        return res.status(200).json(view(room, body.token));
+      }
+      case "decide": {
+        const room = await decide(codeOf(body.code), body.token, body.choice);
+        return res.status(200).json(view(room, body.token));
+      }
+      case "auto": {
+        const room = await setAuto(codeOf(body.code), body.token, body.on);
         return res.status(200).json(view(room, body.token));
       }
       case "rematch": return res.status(200).json(await rematch(codeOf(body.code), body.token));

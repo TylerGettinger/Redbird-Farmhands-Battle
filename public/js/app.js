@@ -39,7 +39,7 @@ async function api(path, body) {
   return data;
 }
 const other = (s) => (s === "A" ? "B" : "A");
-const SLOT_LABEL = { C: "C", IF1: "IF", IF2: "IF", OF1: "OF", OF2: "OF", SP: "SP", RP: "RP" };
+const SLOT_LABEL = { C: "C", IF1: "IF", IF2: "IF", OF1: "OF", OF2: "OF", SP: "SP", RP: "RP", RP1: "RP", RP2: "RP" };
 const pageUrl = (code) => `${location.origin}${location.pathname}${code ? `?room=${code}` : ""}`;
 
 // ---------- routing ----------
@@ -123,8 +123,8 @@ function renderHome({ joinCode } = {}) {
         el("ol", { class: "how" },
           el("li", {}, "Create a battle and send the code or link to a friend."),
           el("li", {}, "Take turns. Each pick, you see 6 random prospects and draft one."),
-          el("li", {}, "Fill C, 2 IF, 2 OF, a starter and a reliever (7 each)."),
-          el("li", {}, "The sim plays 9 innings using each prospect's rating."),
+          el("li", {}, "Fill C, 2 IF, 2 OF, a starter and 2 relievers (8 each)."),
+          el("li", {}, "Play 9 innings live. Watch your pitcher's stamina and decide when to go to the bullpen."),
           el("li", {}, "Wins and losses go on the global leaderboard.")))),
     el("div", { class: "panel", style: "margin-top:14px", id: "leaderboard" }, el("h2", {}, "Leaderboard"), lbBox),
   );
@@ -188,14 +188,20 @@ async function poll() {
     return;
   }
   const mine = room && room.status === "drafting" && room.turn === room.you;
-  const wait = !room ? 2000 : room.status === "done" ? 5000 : room.status === "waiting" ? 2500 : mine ? 4000 : 1200;
+  const myCall = room && room.status === "playing" && room.game?.pending?.seat === room.you;
+  const wait = !room ? 2000 : room.status === "done" ? 5000 : room.status === "waiting" ? 2500 : mine || myCall ? 4000 : 1200;
   pollTimer = setTimeout(poll, document.hidden ? wait * 3 : wait);
 }
 
+let lastStatus = null;
 function render() {
+  const cameFrom = lastStatus;
+  lastStatus = room.status;
+  if (room.status === "playing") return renderLive(cameFrom === "drafting");
   if (room.status === "waiting" && !room.you) return renderHome({ joinCode: room.code });
   if (room.status === "waiting") return renderWaiting();
   if (room.status === "drafting") return renderDraft();
+  if (room.status === "playing") return renderLive();
   return renderResult();
 }
 
@@ -221,7 +227,7 @@ function slotFor(p, seat) {
 }
 function subRatings(p) {
   if (!p.r) return null;
-  const labels = p.role === "H" ? [["con", "CON"], ["pow", "POW"], ["eye", "EYE"], ["spd", "SPD"]] : [["stf", "STUFF"], ["ctl", "CTRL"], ["prv", "RUNS"]];
+  const labels = p.role === "H" ? [["con", "CON"], ["pow", "POW"], ["eye", "EYE"], ["spd", "SPD"]] : [["stf", "STUFF"], ["ctl", "CTRL"], ["prv", "RUNS"], ["sta", "STAM"]];
   return el("div", { class: "subs" }, labels.map(([k, t]) => el("div", { class: "sub" }, el("b", {}, p.r[k]), t)));
 }
 function playerCard(p, { pickable, seat, onPick } = {}) {
@@ -305,6 +311,143 @@ function updateClock() {
   if (bar) bar.style.width = `${(left / (room.settings.timer * 1000)) * 100}%`;
 }
 
+
+// ---------- live game ----------
+let live = null; // { code, shown, queue, timer, els, panelKey }
+const halfName = (inning, top) => `${top ? "Top" : "Bottom"} of the ${inning}${inning === 1 ? "st" : inning === 2 ? "nd" : inning === 3 ? "rd" : "th"}`;
+function staminaBar(pct) {
+  const p = Math.max(0, Math.min(1, pct));
+  const cls = p > 0.6 ? "good" : p > 0.3 ? "mid" : "low";
+  return el("div", { class: "stam" }, el("div", { class: `stamFill ${cls}`, style: `width:${Math.round(p * 100)}%` }), el("span", {}, `${Math.round(p * 100)}%`));
+}
+function renderLive(fromDraft = false) {
+  const g = room.game;
+  if (!live || live.code !== room.code) {
+    if (live) clearInterval(live.timer);
+    const teams = ["A", "B"];
+    const els = { score: {}, mound: {} };
+    const n = 9;
+    els.cells = { A: [], B: [] };
+    els.rh = { A: {}, B: {} };
+    els.table = el("table", { class: "linescore" },
+      el("thead", {}, el("tr", {}, el("th", {}, ""), Array.from({ length: n }, (_, i) => el("th", {}, i + 1)), el("th", {}, "R"), el("th", {}, "H"))),
+      el("tbody", {}, teams.map((s) => el("tr", {},
+        el("td", { class: "tn" }, room.seats[s].team),
+        Array.from({ length: n }, () => { const td = el("td", { class: "pending" }, "–"); els.cells[s].push(td); return td; }),
+        (els.rh[s].r = el("td", { class: "rh" }, "0")), (els.rh[s].h = el("td", { class: "rh" }, "0"))))));
+    els.status = el("div", { class: "liveStatus" }, "Play ball!");
+    els.panel = el("div", { class: "callPanel hidden" });
+    els.feed = el("ul", { class: "feed" });
+    const vs = el("div", { class: "vs" }, teams.map((s, i) => {
+      els.score[s] = el("div", { class: "score" }, "0");
+      els.mound[s] = el("div", { class: "mound" });
+      const card = el("div", { class: "team" },
+        el("div", { class: "tn" }, room.seats[s].team),
+        el("div", { class: "mg" }, `${room.seats[s].name}${room.you === s ? " (you)" : ""}${s === "B" ? " · home" : ""} · OVR ${g.teamOvr[s]}`),
+        els.score[s], els.mound[s]);
+      return i === 0 ? [card, el("div", { class: "mid" }, "vs")] : card;
+    }));
+    app.replaceChildren(el("div", { class: "final" }, el("h2", {}, "Live"), els.status), vs,
+      el("div", { class: "lsWrap" }, els.table), els.panel, els.feed);
+    live = { code: room.code, shown: 0, queue: [], els, panelKey: null, totals: { A: 0, B: 0 } };
+    live.timer = setInterval(stepLive, 750);
+    rendered = { key: `live-${room.code}` };
+    // Catch up instantly on anything that happened before this page was opened.
+    const behind = fromDraft ? 0 : g.halves.length - 1;
+    for (let i = 0; i < behind; i++) showLiveHalf(g.halves[i]);
+  }
+  for (let i = live.shown + live.queue.length; i < g.halves.length; i++) live.queue.push(g.halves[i]);
+  if (!live.queue.length) updatePanel();
+}
+function setMound(s, m) {
+  const box = live.els.mound[s];
+  if (!m) return;
+  box.replaceChildren(el("div", { class: "mlabel" }, "On the mound"), el("div", { class: "mname" }, m.name), staminaBar(m.pct));
+}
+function showLiveHalf(h) {
+  const { els } = live;
+  // Line score: grow the table for extra innings.
+  if (h.inning > els.cells.A.length) {
+    for (const s of ["A", "B"]) {
+      const td = el("td", { class: "pending" }, "–");
+      els.cells[s].push(td);
+      els.rh[s].r.before(td);
+    }
+    els.table.querySelector("thead tr").insertBefore(el("th", {}, h.inning), els.table.querySelector("thead tr").children[els.cells.A.length]);
+  }
+  const td = els.cells[h.off][h.inning - 1];
+  td.classList.remove("pending"); td.textContent = h.runs;
+  live.totals[h.off] += h.runs;
+  els.score[h.off].textContent = live.totals[h.off];
+  els.rh[h.off].r.textContent = live.totals[h.off];
+  for (const e of h.events) {
+    els.feed.prepend(el("li", { class: e.type },
+      el("span", { class: "inn" }, `${h.top ? "▲" : "▼"} ${h.inning}`),
+      el("span", {}, e.text, e.walkoff ? " (WALK-OFF!)" : ""),
+      e.score ? el("span", { class: "sc" }, `${e.score.A}–${e.score.B}`) : null));
+  }
+  setMound(h.top ? "B" : "A", h.mound);
+  els.status.textContent = `${halfName(h.inning, h.top)}: ${h.runs} run${h.runs === 1 ? "" : "s"}`;
+  live.shown++;
+}
+function stepLive() {
+  if (!live) return;
+  if (live.queue.length) { showLiveHalf(live.queue.shift()); if (!live.queue.length) updatePanel(); }
+  else updatePanelClock();
+}
+function updatePanel() {
+  const g = room?.game;
+  if (!live || !g || room.status !== "playing") return;
+  live.els.rh.A.h.textContent = g.hits.A; live.els.rh.B.h.textContent = g.hits.B;
+  for (const s of ["A", "B"]) setMound(s, g.pitchers[s].current);
+  const p = g.pending;
+  const panel = live.els.panel;
+  const key = p ? `${p.half}-${p.seat}-${g.auto[room.you] ? 1 : 0}` : "none";
+  if (key === live.panelKey) return updatePanelClock();
+  live.panelKey = key;
+  if (!p) { panel.classList.add("hidden"); return; }
+  panel.classList.remove("hidden");
+  const mine = room.you && p.seat === room.you;
+  const autoBox = room.you ? el("label", { class: "check autoBox" },
+    el("input", { type: "checkbox", checked: g.auto[room.you], onchange: async (ev) => {
+      try { room = await api("/api/room", { action: "auto", code, token, on: ev.target.checked }); live.panelKey = null; render(); } catch (e) { toast(e.message); }
+    } }), "Let the computer manage my bullpen") : null;
+  if (!mine) {
+    panel.replaceChildren(el("div", { class: "callHead" },
+      el("div", {}, el("b", {}, `${room.seats[p.seat].name}'s bullpen call`), el("div", { class: "muted" }, `Before the ${halfName(p.inning, p.top).toLowerCase()}`)),
+      el("div", { class: "clock", id: "callClock" })), autoBox);
+    return updatePanelClock();
+  }
+  const me = g.pitchers[room.you];
+  let busy = false;
+  const call = async (choice, label) => {
+    if (busy) return; busy = true;
+    panel.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    try { room = await api("/api/room", { action: "decide", code, token, choice }); toast(label); render(); }
+    catch (e) { toast(e.message); busy = false; panel.querySelectorAll("button").forEach((b) => { b.disabled = false; }); }
+  };
+  panel.replaceChildren(
+    el("div", { class: "callHead" },
+      el("div", {}, el("b", {}, "Your bullpen call"), el("div", { class: "muted" }, `Before the ${halfName(p.inning, p.top).toLowerCase()} · once a pitcher is pulled, he's done`)),
+      el("div", { class: "clock", id: "callClock" })),
+    el("div", { class: "callOpts" },
+      el("button", { class: "callBtn stay", onclick: () => call("stay", `${me.current.name} stays in`) },
+        el("span", { class: "cb1" }, `Keep ${me.current.name}`), staminaBar(me.current.pct)),
+      me.bullpen.map((rp) => el("button", { class: "callBtn", onclick: () => call(rp.id, `${rp.name} is coming in`) },
+        el("span", { class: "cb1" }, `Bring in ${rp.name}`),
+        el("span", { class: "cb2" }, `${rp.ovr} OVR · STA ${rp.sta}`), staminaBar(rp.pct)))),
+    autoBox);
+  updatePanelClock();
+}
+function updatePanelClock() {
+  const c = document.getElementById("callClock");
+  if (!c || !room?.game?.deadline) return;
+  const left = Math.max(0, room.game.deadline - (Date.now() + offset));
+  const s = Math.min(room.game.decisionSecs || 15, Math.ceil(left / 1000));
+  c.textContent = `0:${String(s).padStart(2, "0")}`;
+  c.classList.toggle("low", s <= 5);
+}
+
 // ---------- results ----------
 function renderResult() {
   const key = `result-${room.code}`;
@@ -312,6 +455,8 @@ function renderResult() {
   rendered = { key };
   const r = room.result;
   const seen = store.get(`pb-seen-${room.code}`, false);
+  const watched = live && live.code === room.code ? live.shown : 0; // half-innings already shown live
+  if (live && live.code === room.code) { clearInterval(live.timer); live = null; }
   const you = room.you;
   const teams = ["A", "B"];
 
@@ -385,7 +530,11 @@ function renderResult() {
     after.classList.remove("hidden");
   }
   if (seen) finishAnim();
-  else timer = setInterval(() => { if (step >= halves.length) return finishAnim(); showHalf(halves[step++]); }, 650);
+  else {
+    while (step < Math.min(watched, halves.length)) showHalf(halves[step++]);
+    if (watched) skip.textContent = "Skip to final";
+    timer = setInterval(() => { if (step >= halves.length) return finishAnim(); showHalf(halves[step++]); }, watched ? 750 : 650);
+  }
 }
 
 function renderAfter(box) {

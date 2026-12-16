@@ -81,7 +81,7 @@ function render() {
 }
 
 // ---------- players ----------
-const SUBS = { H: [["con", "CON"], ["pow", "POW"], ["eye", "EYE"], ["spd", "SPD"]], SP: [["stf", "STUFF"], ["ctl", "CTRL"], ["prv", "RUNS"]], RP: [["stf", "STUFF"], ["ctl", "CTRL"], ["prv", "RUNS"]] };
+const SUBS = { H: [["con", "CON"], ["pow", "POW"], ["eye", "EYE"], ["spd", "SPD"]], SP: [["stf", "STUFF"], ["ctl", "CTRL"], ["prv", "RUNS"], ["sta", "STAM"]], RP: [["stf", "STUFF"], ["ctl", "CTRL"], ["prv", "RUNS"], ["sta", "STAM"]] };
 const eff = (p) => ({ ovr: p.override?.ovr ?? p.ovr, r: { ...p.r, ...(p.override?.r || {}) }, off: !!p.override?.off });
 let filter = { q: "", slot: "all", sort: "ovr" };
 

@@ -153,6 +153,12 @@ for (const [list, subs] of [
     for (const r of list) (r.sub ||= {})[k] = toSub(pc.get(r));
   }
 }
+// Stamina (STA): how deep a pitcher actually goes. Innings per appearance is the
+// main driver, with a small bonus for total workload. ~5 IP/start ≈ 90, 1-inning reliever ≈ 50.
+for (const r of pitchers) {
+  const ipPerG = r.t.ip / Math.max(1, r.t.g);
+  r.sub.sta = clamp(Math.round(36 + ipPerG * 11 + Math.min(8, r.t.ip / 40)), 35, 99);
+}
 
 // ---------- overrides ----------
 const byKey = new Map();
@@ -205,7 +211,7 @@ writeFileSync(new URL("../data/battle-players.json", import.meta.url), JSON.stri
   meta: { ...meta, rated: new Date().toISOString() }, players: cards,
 }));
 const csvCell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v ?? "");
-const head = ["name", "id", "slot", "pos", "ovr", "con", "pow", "eye", "spd", "stf", "ctl", "prv", "age", "peak", "line", "draft", "top30", "overridden"];
+const head = ["name", "id", "slot", "pos", "ovr", "con", "pow", "eye", "spd", "stf", "ctl", "prv", "sta", "age", "peak", "line", "draft", "top30", "overridden"];
 const csv = [head.join(",")].concat(cards.map((c) => {
   const r = rows.find((x) => x.p.id === c.id);
   return head.map((h) => csvCell({ name: c.name, id: c.id, slot: c.fits.join("/"), pos: c.pos, ovr: c.ovr, age: c.age, peak: c.peak,
