@@ -19,12 +19,15 @@ function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
 }
+let key = "";
+// Remember the password for this tab only. If the browser blocks storage,
+// keep it in memory instead (you'll just sign in again after a reload).
 const session = {
   get() { try { return sessionStorage.getItem("pb-admin") || ""; } catch { return key; } },
   set(v) { try { sessionStorage.setItem("pb-admin", v); } catch { /* memory only */ } key = v; },
   clear() { try { sessionStorage.removeItem("pb-admin"); } catch { /* ignore */ } key = ""; },
 };
-let key = session.get();
+key = session.get();
 
 async function api(params, body) {
   const url = `/api/admin${params ? `?${new URLSearchParams(params)}` : ""}`;

@@ -1,9 +1,15 @@
 // Prospect Battle client: home, waiting room, draft, results, leaderboard.
 const $ = (s) => document.querySelector(s);
 const app = $("#app");
+// Saved settings and battle seats. If the browser blocks storage, keep them in
+// memory so the game still works (they just won't survive a page reload).
+const memStore = new Map();
 const store = {
-  get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+  get(k, d = null) {
+    try { const v = localStorage.getItem(k); if (v !== null) return JSON.parse(v); } catch { /* blocked */ }
+    return memStore.has(k) ? memStore.get(k) : d;
+  },
+  set(k, v) { memStore.set(k, v); try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* blocked: memory only */ } },
 };
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
