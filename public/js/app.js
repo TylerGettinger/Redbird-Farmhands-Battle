@@ -204,7 +204,7 @@ async function poll() {
   }
   const mine = room && room.status === "drafting" && room.turn === room.you;
   const myCall = room && room.status === "playing" && room.game?.pending?.seat === room.you;
-  const wait = !room ? 2000 : room.status === "done" ? 5000 : room.status === "waiting" ? 2500 : mine || myCall ? 4000 : 1200;
+  const wait = !room ? 2000 : room.status === "done" ? 5000 : room.status === "waiting" ? 2500 : mine || myCall ? 4000 : room.status === "playing" ? 900 : 1200;
   pollTimer = setTimeout(poll, document.hidden ? wait * 3 : wait);
 }
 
@@ -458,9 +458,9 @@ function updatePanelClock() {
   const c = document.getElementById("callClock");
   if (!c || !room?.game?.deadline) return;
   const left = Math.max(0, room.game.deadline - (Date.now() + offset));
-  const s = Math.min(room.game.decisionSecs || 15, Math.ceil(left / 1000));
+  const s = Math.min(room.game.decisionSecs || 8, Math.ceil(left / 1000));
   c.textContent = `0:${String(s).padStart(2, "0")}`;
-  c.classList.toggle("low", s <= 5);
+  c.classList.toggle("low", s <= 3);
 }
 
 // ---------- results ----------
@@ -548,7 +548,7 @@ function renderResult() {
   else {
     while (step < Math.min(watched, halves.length)) showHalf(halves[step++]);
     if (watched) skip.textContent = "Skip to final";
-    timer = setInterval(() => { if (step >= halves.length) return finishAnim(); showHalf(halves[step++]); }, watched ? 750 : 650);
+    timer = setInterval(() => { if (step >= halves.length) return finishAnim(); showHalf(halves[step++]); }, 750);
   }
 }
 

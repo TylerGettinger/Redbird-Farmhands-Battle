@@ -8,7 +8,7 @@ Two managers, two phones. Take turns drafting Cardinals prospects from the 2024â
 - Optional pick clock (30/45/60/90s). If time runs out, you get a random pick from your 6.
 - Optional "hide ratings" mode: draft on scouting info (stat line, age, level, pedigree), and the overalls are revealed at the game
 - Live inning-by-inning line score, scoring plays, MVP, box score
-- Stamina and bullpen calls: every pitcher has a stamina rating (STA). Each batter faced drains it, and below 40% the pitcher gets noticeably worse. Before each half-inning you get 15 seconds to keep your pitcher or bring in a reliever. Pulled pitchers can't come back. Tick "Let the computer manage my bullpen" to skip the calls. A missed call is made automatically.
+- Stamina and bullpen calls: every pitcher has a stamina rating (STA). Each batter faced drains it, and below 40% the pitcher gets noticeably worse. When your pitcher drops under 60% stamina or just gave up 3+ runs, the game pauses for 8 seconds so you can keep him or bring in a reliever. Otherwise it keeps rolling. Pulled pitchers can't come back. Tick "Let the computer manage my bullpen" to skip the calls. A missed call is made automatically.
 - Rematch button, share-your-result text, leaderboard with recent battles
 - No npm dependencies
 
