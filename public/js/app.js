@@ -1,4 +1,12 @@
 // Prospect Battle client: home, waiting room, draft, results, leaderboard.
+const CLIENT_VERSION = 2; // must match GAME_VERSION in lib/game.js
+
+// Per-deployment links (project-abc123xyz-team.vercel.app) are frozen old copies
+// of the site that share the live database. Always send players to the main address.
+{
+  const m = !location.hostname.includes("-git-") && location.hostname.match(/^(.+)-[a-z0-9]{9}-[a-z0-9-]*projects\.vercel\.app$/);
+  if (m) location.replace(`https://${m[1]}.vercel.app${location.pathname}${location.search}`);
+}
 const $ = (s) => document.querySelector(s);
 const app = $("#app");
 // Saved settings and battle seats. If the browser blocks storage, keep them in
@@ -170,6 +178,13 @@ async function poll() {
     const t0 = Date.now();
     const data = await api(`/api/room?code=${code}&token=${encodeURIComponent(token || "")}`);
     offset = data.now - (t0 + Date.now()) / 2;
+    if (data.ver && data.ver !== CLIENT_VERSION) {
+      stopPolling();
+      app.replaceChildren(el("div", { class: "panel waiting stack" }, el("h2", {}, "The game was just updated"),
+        el("p", { class: "muted" }, "Reload to keep playing your battle."),
+        el("button", { class: "primary", onclick: () => location.reload() }, "Reload")));
+      return;
+    }
     if (!room || data.v !== room.v) { room = data; render(); }
   } catch (e) {
     if (e.status === 404) {
@@ -291,11 +306,11 @@ function renderDraft() {
     el("div", { class: `turnbar ${mine ? "mine" : ""}` },
       el("div", {},
         el("div", { class: "who" }, mine ? "Your pick" : room.you ? `${picker.name} is picking…` : `${picker.team} on the clock`),
-        el("div", { class: "meta" }, `Pick ${room.pickNo + 1} of ${room.totalPicks} · ${mine ? "Choose one of these 6" : "Waiting. You'll get a fresh 6 on your turn"}${room.settings.hide ? " · Ratings hidden" : ""}`)),
+        el("div", { class: "meta" }, `Pick ${room.pickNo + 1} of ${room.totalPicks} · ${mine ? `Choose one of these 6 · You need: ${[...new Set(room.slots.filter((s) => !room.rosters[room.turn][s.key]).map((s) => s.label))].join(", ")}` : "Waiting. You'll get a fresh 6 on your turn"}${room.settings.hide ? " · Ratings hidden" : ""}`)),
       el("div", { class: "clock", id: "clock" }),
       room.deadline ? el("div", { class: "timebar" }, el("div", { id: "timebar" })) : null),
     el("div", { class: "draftLayout" },
-      el("div", { class: "offer" }, room.offer.map((p) => playerCard(p, { pickable: mine, seat: room.turn, onPick }))),
+      el("div", { class: "offer" }, room.offer.map((p) => playerCard(p, { pickable: mine && !!slotFor(p, room.turn), seat: room.turn, onPick }))),
       el("div", { class: "rosters" }, seats.map((s) => rosterBox(s, lp?.id)))));
   updateClock();
 }

@@ -1,5 +1,9 @@
 // Admin page: edit prospect ratings, take players out of the draft pool,
 // remove managers from the leaderboard.
+{
+  const m = !location.hostname.includes("-git-") && location.hostname.match(/^(.+)-[a-z0-9]{9}-[a-z0-9-]*projects\.vercel\.app$/);
+  if (m) location.replace(`https://${m[1]}.vercel.app${location.pathname}${location.search}`);
+}
 const $ = (s) => document.querySelector(s);
 const app = $("#app");
 function el(tag, props = {}, ...kids) {
