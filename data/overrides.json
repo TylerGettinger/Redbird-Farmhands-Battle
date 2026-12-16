@@ -1,0 +1,8 @@
+{
+  "_help": "Manual fixes. Keys can be a player's full name or MLB id. top30 and patch are applied by `npm run fetch`; ratings are applied by `npm run rate`. Ratings examples -> \"Jane Doe\": 88  or  \"Jane Doe\": {\"ovr\": 88, \"pow\": 92}",
+  "top30": {},
+  "include": [],
+  "exclude": [],
+  "patch": {},
+  "ratings": {}
+}

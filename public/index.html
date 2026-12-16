@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prospect Battle — Redbird Farmhands</title>
+  <meta name="description" content="Draft Cardinals prospects head-to-head, then let the sim decide. A Redbird Farmhands game.">
+  <meta property="og:title" content="Cardinals Prospect Battle">
+  <meta property="og:description" content="Draft Cardinals prospects head-to-head, then let the sim decide.">
+  <meta property="og:image" content="/logo.png">
+  <meta name="twitter:site" content="@RedbirdFarmhand">
+  <meta name="theme-color" content="#1b2732">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./">
+      <img class="logo" src="logo.png" alt="">
+      <div>
+        <h1>Prospect <span>Battle</span></h1>
+        <p class="sub">Redbird Farmhands · Cardinals prospects, head to head</p>
+      </div>
+    </a>
+    <nav class="actions">
+      <a class="ghost xlink" href="https://x.com/RedbirdFarmhand" target="_blank" rel="noopener">𝕏 @RedbirdFarmhand</a>
+    </nav>
+  </header>
+
+  <div id="setupBanner" class="banner hidden"></div>
+  <main id="app"><p class="loading">Loading…</p></main>
+
+  <footer>
+    A <a href="https://x.com/RedbirdFarmhand" target="_blank" rel="noopener">Redbird Farmhands</a> game ·
+    Fan-made. Not affiliated with MLB or the St. Louis Cardinals. Stats: MLB Stats API.
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

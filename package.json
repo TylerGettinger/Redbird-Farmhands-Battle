@@ -1,0 +1,14 @@
+{
+  "name": "redbird-battle",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cardinals Prospect Battle: online two-player prospect draft + game simulation. No dependencies.",
+  "scripts": {
+    "fetch": "node scripts/fetch-players.mjs",
+    "sample": "node scripts/make-sample-data.mjs",
+    "rate": "node scripts/rate-players.mjs",
+    "dev": "node scripts/dev.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
