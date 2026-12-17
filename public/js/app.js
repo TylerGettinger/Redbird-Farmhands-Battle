@@ -108,6 +108,27 @@ function renderHome({ joinCode } = {}) {
     } catch (e) { err.textContent = e.message; joinBtn.disabled = false; }
   } }, "Join battle");
 
+  let botLevel = store.get("pb-bot", "pro");
+  const levels = [["rookie", "Rookie", "Drafts at random"], ["pro", "Pro", "Scouts like a person"], ["allstar", "All-Star", "Always takes the best"]];
+  const levelBtns = levels.map(([v, t, d]) => el("button", { class: `lvl ${v === botLevel ? "on" : ""}`, type: "button", onclick: (ev) => {
+    botLevel = v; store.set("pb-bot", v);
+    ev.currentTarget.parentElement.querySelectorAll(".lvl").forEach((b) => b.classList.remove("on"));
+    ev.currentTarget.classList.add("on");
+  } }, el("b", {}, t), el("span", {}, d)));
+  const botBtn = el("button", { class: "dark big", onclick: async () => {
+    const n = needName(); if (!n) return;
+    botBtn.disabled = true; err.textContent = "";
+    store.set("pb-timer", timer.value); store.set("pb-hide", hide.checked);
+    try {
+      const r = await api("/api/room", { action: "create", name: n, team: team.value, timer: Number(timer.value), hide: hide.checked, bot: botLevel });
+      store.set(`pb-token-${r.code}`, r.token);
+      go(r.code);
+    } catch (e) { err.textContent = e.message; botBtn.disabled = false; }
+  } }, "Play the Bot");
+  const botPanel = joinCode ? null : el("div", { class: "panel stack", style: "margin-top:14px" },
+    el("h2", {}, "Play the Bot"),
+    el("p", { class: "muted", style: "margin:0;font-size:14px" }, "No opponent handy? Draft and play against the computer. Uses your pick clock and ratings settings above. Bot games don't count on the leaderboard."),
+    el("div", { class: "lvls" }, levelBtns), botBtn);
   const lbBox = el("div", {}, el("p", { class: "empty" }, "Loading leaderboard…"));
   app.replaceChildren(
     el("div", { class: "hero" },
@@ -134,6 +155,7 @@ function renderHome({ joinCode } = {}) {
           el("li", {}, "Fill C, 2 IF, 2 OF, a starter and 2 relievers (8 each)."),
           el("li", {}, "Play 9 innings live. Watch your pitcher's stamina and decide when to go to the bullpen."),
           el("li", {}, "Wins and losses go on the global leaderboard.")))),
+    botPanel,
     el("div", { class: "panel", style: "margin-top:14px", id: "leaderboard" }, el("h2", {}, "Leaderboard"), lbBox),
   );
   if (joinCode) name.value ? joinBtn.focus() : name.focus();
@@ -305,7 +327,7 @@ function renderDraft() {
   app.replaceChildren(
     el("div", { class: `turnbar ${mine ? "mine" : ""}` },
       el("div", {},
-        el("div", { class: "who" }, mine ? "Your pick" : room.you ? `${picker.name} is picking…` : `${picker.team} on the clock`),
+        el("div", { class: "who" }, mine ? "Your pick" : picker.bot ? `🤖 ${picker.name} is thinking…` : room.you ? `${picker.name} is picking…` : `${picker.team} on the clock`),
         el("div", { class: "meta" }, `Pick ${room.pickNo + 1} of ${room.totalPicks} · ${mine ? `Choose one of these 6 · You need: ${[...new Set(room.slots.filter((s) => !room.rosters[room.turn][s.key]).map((s) => s.label))].join(", ")}` : "Waiting. You'll get a fresh 6 on your turn"}${room.settings.hide ? " · Ratings hidden" : ""}`)),
       el("div", { class: "clock", id: "clock" }),
       room.deadline ? el("div", { class: "timebar" }, el("div", { id: "timebar" })) : null),
@@ -583,6 +605,7 @@ function renderAfter(box) {
       el("div", {}, el("div", { class: "nm" }, `${r.mvp.name}${mvp?.ovr ? ` · ${mvp.ovr} OVR` : ""}`),
         el("div", { class: "ln" }, `${r.mvp.line} · ${room.seats[r.mvp.seat].team}`))),
     el("div", { id: "rematchNotice" }),
+    room.seats.A.bot || room.seats.B.bot ? el("p", { class: "muted", style: "text-align:center;font-size:13px;margin:6px 0 0" }, "Bot games don't count on the leaderboard.") : null,
     el("div", { class: "resultActions" },
       room.you ? el("button", { class: "primary big", id: "rematchBtn", onclick: doRematch }, "Rematch") : null,
       el("button", { class: "dark", onclick: share }, "Share result"),

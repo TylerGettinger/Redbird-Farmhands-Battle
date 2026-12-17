@@ -5,6 +5,7 @@ A Redbird Farmhands game ([@RedbirdFarmhand](https://x.com/RedbirdFarmhand)).
 Two managers, two phones. Take turns drafting Cardinals prospects from the 2024–2026 farm system. On each turn you see **6 random prospects** and draft one, until both rosters are full: **C, IF, IF, OF, OF, SP, RP, RP**. Then you play 9 innings **live**. Between half-innings you watch your pitcher's **stamina bar** and decide when to go to the bullpen. The result goes on a **global leaderboard**.
 
 - Online rooms with a 4-letter code or invite link
+- **Play the Bot**: Rookie (drafts at random), Pro (scouts with some error), All-Star (always takes the best-rated player). The bot manages its own bullpen. Bot games don't count on the leaderboard.
 - Optional pick clock (30/45/60/90s). If time runs out, you get a random pick from your 6.
 - Optional "hide ratings" mode: draft on scouting info (stat line, age, level, pedigree), and the overalls are revealed at the game
 - Live inning-by-inning line score, scoring plays, MVP, box score

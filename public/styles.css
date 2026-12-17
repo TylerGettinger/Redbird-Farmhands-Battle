@@ -223,3 +223,11 @@ table.lb { width: 100%; border-collapse: collapse; font-size: 14px; }
 .cb1 { font-weight: 800; }
 .cb2 { font-size: 12px; color: var(--muted); }
 .autoBox { margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+/* Bot difficulty */
+.lvls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lvl { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 10px; text-align: left; display: flex; flex-direction: column; gap: 2px; color: var(--ink); }
+.lvl b { font-size: 15px; }
+.lvl span { font-size: 12px; color: var(--muted); }
+.lvl.on { border-color: var(--red); box-shadow: 0 0 0 3px rgba(209,18,47,.12); }
+@media (max-width: 560px) { .lvls { grid-template-columns: 1fr; } }
